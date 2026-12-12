@@ -7154,9 +7154,31 @@
       inputField.value = "1";
     }
   }
+  function submitRemove(button) {
+    setRemoveValue(button);
+    const form = button.form || button.closest("form");
+    if (!form) {
+      return;
+    }
+    const marker = document.createElement("input");
+    marker.type = "hidden";
+    marker.name = "removeBtn";
+    marker.value = "1";
+    marker.setAttribute("data-js", "remove-from-basket-marker");
+    form.appendChild(marker);
+    form.submit();
+  }
+  function resetRemovalState() {
+    document.querySelectorAll("[data-js='remove-from-basket-marker']").forEach((marker) => marker.remove());
+    document.querySelectorAll("input[name$='[remove]']").forEach((input) => {
+      input.value = "0";
+    });
+  }
+  window.addEventListener("pageshow", resetRemovalState);
   document.querySelectorAll("[data-js='remove-from-basket']").forEach((button) => {
     button.addEventListener("click", function(event) {
-      setRemoveValue(button);
+      event.preventDefault();
+      submitRemove(button);
     });
   });
 
@@ -7264,6 +7286,17 @@
         }
         updateButtons(inputField, minusButton, plusButton, warningBox);
         scheduleSubmit(form);
+      });
+      inputField.addEventListener("keydown", function(event) {
+        if (event.key !== "Enter" || !form || event.isComposing) {
+          return;
+        }
+        event.preventDefault();
+        clearTimeout(submitTimeout);
+        if (inputField.value.trim() === "" || !inputField.validity.valid) {
+          return;
+        }
+        form.submit();
       });
     });
   }

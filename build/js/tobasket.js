@@ -150,6 +150,27 @@ function initTobasket() {
             updateButtons(inputField, minusButton, plusButton, warningBox);
             scheduleSubmit(form);
         });
+
+        // Enter in a quantity field submits the quantity update immediately.
+        // Prevent the implicit form submission, which would otherwise activate the
+        // form's first submit button (a row's trash button) and remove an article.
+        inputField.addEventListener('keydown', function (event) {
+            if (event.key !== 'Enter' || !form || event.isComposing) {
+                return;
+            }
+
+            // Always swallow Enter here: even with an empty/invalid amount it must
+            // not fall through to implicit submission (single-row forms submit with
+            // only one blocking field).
+            event.preventDefault();
+            clearTimeout(submitTimeout);
+
+            if (inputField.value.trim() === '' || !inputField.validity.valid) {
+                return;
+            }
+
+            form.submit();
+        });
     });
 }
 
