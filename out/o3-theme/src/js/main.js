@@ -7148,15 +7148,36 @@
   window.initAllProductSliders = initAllProductSliders;
 
   // build/js/remove-from-basket.js
-  function setRemoveValue(button) {
+  function getRemoveField(button) {
     const inputField = button.previousElementSibling;
     if (inputField && inputField.tagName === "INPUT" && inputField.type === "hidden") {
-      inputField.value = "1";
+      return inputField;
     }
+    return null;
+  }
+  function submitRemove(button) {
+    const form = button.form;
+    const removeField = getRemoveField(button);
+    if (!form || !removeField) {
+      return;
+    }
+    if (typeof window.cancelTobasketSubmit === "function") {
+      window.cancelTobasketSubmit();
+    }
+    const marker = document.createElement("input");
+    marker.type = "hidden";
+    marker.name = "removeBtn";
+    marker.value = "1";
+    removeField.value = "1";
+    form.appendChild(marker);
+    form.submit();
+    marker.remove();
+    removeField.value = "0";
   }
   document.querySelectorAll("[data-js='remove-from-basket']").forEach((button) => {
     button.addEventListener("click", function(event) {
-      setRemoveValue(button);
+      event.preventDefault();
+      submitRemove(button);
     });
   });
 
@@ -7200,10 +7221,16 @@
   function scheduleSubmit(form) {
     if (form) {
       clearTimeout(submitTimeout);
+      if (!form.checkValidity()) {
+        return;
+      }
       submitTimeout = setTimeout(function() {
         form.submit();
       }, 500);
     }
+  }
+  function cancelTobasketSubmit() {
+    clearTimeout(submitTimeout);
   }
   function initTobasket() {
     document.querySelectorAll('[data-js="tobasket"]:not([data-tobasket-bound])').forEach(function(basket) {
@@ -7213,6 +7240,9 @@
       const inputField = basket.querySelector('[data-js="tobasket-input"]');
       const form = basket.closest('form[data-js="tobasket-change"]');
       const warningBox = basket.querySelector('[data-js="stock-warning"]');
+      if (form) {
+        inputField.required = true;
+      }
       minusButton.addEventListener("click", function() {
         modifyValue(inputField, -1);
         updateButtons(inputField, minusButton, plusButton, warningBox);
@@ -7224,6 +7254,9 @@
         scheduleSubmit(form);
       });
       inputField.addEventListener("input", function() {
+        if (form) {
+          cancelTobasketSubmit();
+        }
         const rawValue = inputField.value;
         if (rawValue === "" || rawValue === "." || rawValue === ",") {
           return;
@@ -7265,9 +7298,21 @@
         updateButtons(inputField, minusButton, plusButton, warningBox);
         scheduleSubmit(form);
       });
+      inputField.addEventListener("keydown", function(event) {
+        if (event.key !== "Enter" || !form || event.isComposing) {
+          return;
+        }
+        event.preventDefault();
+        if (!form.reportValidity()) {
+          return;
+        }
+        clearTimeout(submitTimeout);
+        form.submit();
+      });
     });
   }
   window.initTobasket = initTobasket;
+  window.cancelTobasketSubmit = cancelTobasketSubmit;
   initTobasket();
 
   // build/js/widget/payment-toggle.js

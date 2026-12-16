@@ -58,11 +58,22 @@ function scheduleSubmit(form) {
         // Clear any existing timeout to avoid rapid submits
         clearTimeout(submitTimeout);
 
+        // Hold the update back while any amount is empty or invalid; it is sent
+        // with the next valid change.
+        if (!form.checkValidity()) {
+            return;
+        }
+
         // Set a new timeout to submit the form after a delay (e.g., 500ms)
         submitTimeout = setTimeout(function () {
             form.submit();
         }, 500); // Adjust the delay (500ms) as needed
     }
+}
+
+// Drop a scheduled quantity update, e.g. when a removal submits the form instead.
+function cancelTobasketSubmit() {
+    clearTimeout(submitTimeout);
 }
 
 function initTobasket() {
@@ -74,6 +85,11 @@ function initTobasket() {
         const inputField = basket.querySelector('[data-js="tobasket-input"]');
         const form = basket.closest('form[data-js="tobasket-change"]');
         const warningBox = basket.querySelector('[data-js="stock-warning"]');
+
+        // In the basket an empty amount is invalid, so it is never submitted.
+        if (form) {
+            inputField.required = true;
+        }
 
         // Event listener for minus button
         minusButton.addEventListener('click', function () {
@@ -91,6 +107,13 @@ function initTobasket() {
 
         // Event listener for manual input change
         inputField.addEventListener('input', function () {
+            // An earlier keystroke may have scheduled an update; the value changed,
+            // so drop it. Otherwise clearing the field ("12" -> "1" -> "") would
+            // submit "1" or the empty amount while the shopper is still typing.
+            if (form) {
+                cancelTobasketSubmit();
+            }
+
             const rawValue = inputField.value;
 
             // Do nothing if the field is empty or consists only of a period/comma
@@ -150,8 +173,32 @@ function initTobasket() {
             updateButtons(inputField, minusButton, plusButton, warningBox);
             scheduleSubmit(form);
         });
+
+        // Enter in a quantity field submits the quantity update immediately.
+        // Prevent the implicit form submission, which would otherwise activate the
+        // form's first submit button (a row's trash button) and remove an article.
+        inputField.addEventListener('keydown', function (event) {
+            if (event.key !== 'Enter' || !form || event.isComposing) {
+                return;
+            }
+
+            // Always swallow Enter: implicit submission would activate the form's
+            // default button, and an empty amount must not be submitted either
+            // (a single-row form submits with only one blocking field).
+            event.preventDefault();
+
+            // Submit nothing while an amount is empty or invalid; the browser shows
+            // the shopper which field needs a value.
+            if (!form.reportValidity()) {
+                return;
+            }
+
+            clearTimeout(submitTimeout);
+            form.submit();
+        });
     });
 }
 
 window.initTobasket = initTobasket;
+window.cancelTobasketSubmit = cancelTobasketSubmit;
 initTobasket();

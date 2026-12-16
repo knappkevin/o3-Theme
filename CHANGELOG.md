@@ -31,6 +31,9 @@ O3-Theme 2.x is the Twig line (branch `b-2.0`) and requires O3-Shop 2.0. O3-Them
 - Build: the `gulp dev` template watcher (theme and modules) and the opt-in PurgeCSS `content` (theme only, as in 1.6.9) read `*.html.twig` instead of `*.tpl`. New `build/compile-twig.php` parses every template with the shop's Twig environment (run inside the shop container); `build/lint-twig.php` checks all of `tpl` by default.
 - Escaping audit. **Intended differences from 1.6.5:** `widget/dynscript` (Google Analytics e-commerce, Trusted Stores) writes values into JS strings with `|e('js')` from the decoded text instead of HTML-escaped text (1.x broke the script on a `'` in a shop, article or category name), and the Trusted Stores item name escapes the T_RAW article title; `form/fieldset/state` JS strings use `|e('js')` (same string value); the RDFa `gr:description` attribute encodes `"` (1.x ended the attribute at the first quote of the long description). Translations with arguments are no longer marked safe as a whole: `COUPON_NOT_ACCEPTED`, `GIFT_REGISTRY_SENT_SUCCESSFULLY` and `ERROR_404` escape the lang text and insert the already-escaped argument; `WISHLIST_PRODUCTS`, `SHOP_SUGGEST_MESSAGE` and `SHOP_SUGGEST_BUY_FOR_ME` pass the decoded name and escape the result. Lang values with HTML (`DD_FOOTER_O3ShopLink`, `DD_ERR_404_CONTACT_TEXT`, `O3_NEWSLETTER_OPT_IN_DESCRIPTION`) stay `|raw`.
 
+### Fixed
+- Basket: pressing Enter in a quantity field no longer removes an article. Enter now submits the quantity update, and an article is only removed by activating that row's trash button (o3-shop/o3-shop#315).
+
 ## [Unreleased]
 
 ### Added
